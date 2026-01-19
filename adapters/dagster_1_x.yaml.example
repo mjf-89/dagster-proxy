@@ -1,0 +1,50 @@
+adapter_id: "dagster_1_x"
+
+defaults:
+  on_no_rule_match: "DENY"
+  on_location_missing: "DENY"
+
+rules:
+  - name: "LaunchRun"
+    mode: "BLOCK"
+    root_field: "launchPipelineExecution"
+    permission: "write:launchRuns"
+    location_path: "args.launchPipelineExecution.executionParams.selector.repositoryLocationName"
+
+  - name: "WorkspaceRepositories"
+    mode: "FILTER"
+    root_field: "workspaceOrError"
+    permission: "read:*"
+    list_anchor: "ast.workspaceOrError.repositories"
+    discriminator_path: "location.name"
+
+  - name: "WorkspaceLocations"
+    mode: "FILTER"
+    root_field: "workspaceOrError"
+    permission: "read:*"
+    list_anchor: "ast.workspaceOrError.locationEntries"
+    discriminator_path: "name"
+
+  - name: "AssetDetails"
+    mode: "BLOCK"
+    root_field: "assetOrError"
+    permission: "read:*"
+    location_path: "args.assetOrError.assetKey"
+    via_indirection: "ASSET_KEY_TO_LOCATION"
+
+indirection_maps:
+  - name: "ASSET_KEY_TO_LOCATION"
+    ttl_seconds: 300
+    query: |
+      query AssetLocations {
+        assetsOrError {
+          ... on AssetConnection {
+            nodes {
+              assetKey { path }
+              repository { location { name } }
+            }
+          }
+        }
+      }
+    key_from_response: "resp.data.assetsOrError.nodes[*].assetKey.path"
+    value_from_response: "resp.data.assetsOrError.nodes[*].repository.location.name"

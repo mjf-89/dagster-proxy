@@ -1,0 +1,30 @@
+listen_addr: ":8080"
+upstream: "http://localhost:3000"
+
+oidc:
+  issuer_url: "https://issuer.example.com"
+  client_id: "dagster-proxy"
+  client_secret: "replace-me"
+  redirect_url: "http://localhost:8080/auth/callback"
+  scopes:
+    - "openid"
+    - "profile"
+    - "email"
+
+session:
+  cookie_name: "dagster_proxy_session"
+  secret: "replace-with-strong-secret"
+  ttl_seconds: 3600
+
+adapter:
+  id: "dagster_1_x"
+
+authorization:
+  assignments:
+    - user: "alice"
+      locations:
+        "ml-prod": "ADMIN"
+        "ml-dev": "EDITOR"
+    - user: "bob"
+      locations:
+        "ml-dev": "VIEWER"
